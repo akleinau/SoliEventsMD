@@ -48,7 +48,7 @@ export const siteConfig = {
     },
 
     /** CSV file with the offers, relative to VITE_CSV_URL */
-    dataFile: 'dataset/SoliAngeboteMD-2026-10-12.csv',
+    dataFile: 'dataset/SoliAngeboteMD-2026-12-02.csv',
 
     /** Responsible person for Impressum and Datenschutz */
     legal: {

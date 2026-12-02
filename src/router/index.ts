@@ -5,6 +5,7 @@ import Home from '../views/Home.vue'
 import Kontakt from '../views/Kontakt.vue'
 import Datenschutz from '../views/Datenschutz.vue'
 import Impressum from '../views/Impressum.vue'
+import Medien from '../views/Medien.vue'
 
 const routes = [
   // ... bestehende Routen
@@ -14,6 +15,7 @@ const routes = [
   { path: '/kontakt', name: 'Kontakt', component: Kontakt },
   { path: '/datenschutz', name: 'Datenschutz', component: Datenschutz },
   { path: '/impressum', name: 'Impressum', component: Impressum },
+  { path: '/medien', name: 'Medien', component: Medien },
 ];
 
 const router = createRouter({
