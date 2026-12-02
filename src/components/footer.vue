@@ -3,6 +3,7 @@ import { siteConfig } from '../constants/siteConfig.ts';
 
 const links = [
   { text: 'Start', url: '/', icon: 'mdi-home' },
+  { text: 'Weitersagen', url: '/medien', icon: 'mdi-image-multiple' },
   { text: 'Feedback', url: '/kontakt', icon: 'mdi-email' },
   { text: 'Impressum', url: '/impressum', icon: 'mdi-information' },
   { text: 'Datenschutz', url: '/datenschutz', icon: 'mdi-shield-lock' },
