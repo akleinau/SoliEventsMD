@@ -20,13 +20,10 @@ import { siteConfig } from '../constants/siteConfig.ts';
 
 <style scoped>
 
-.myclass {
-    height: 65vh;
-}
-
 .myframe {
+    display: block;
     width: 100%;
-    height: 100%;
+    height: 65vh;
 }
 
 </style>
