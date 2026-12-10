@@ -3,7 +3,7 @@
 import { useDataStore } from "../stores/dataStore.ts";
 import { getSubCategoryDefinition } from "../constants/categoryConfig.ts"
 import { stadtteilOptions } from "../utils/stadtteil.ts";
-import { ref, computed, onMounted, onUpdated } from "vue";
+import { ref, computed, onMounted, onUpdated, type WritableComputedRef } from "vue";
 
 const dataStore = useDataStore();
 
@@ -32,12 +32,18 @@ onUpdated(fixFieldSemantics);
 const isMobile = computed(() => dataStore.isMobile);
 const expanded = ref(false);
 
+// read filters from store directly
+const storeFilter = (column: string): WritableComputedRef<string[]> => computed({
+  get: () => dataStore.filter.find(f => f.column === column)?.values ?? [],
+  set: (values: string[]) => dataStore.add_filter(column, values),
+});
+
 // --- Heute-Filter ---
-const heuteFilterActive = ref(false);
+const heuteFilterActive = computed(() => dataStore.heuteFilterActive);
 const HEUTE_FILTER_VALUE = '__heute__';
 
 // --- Unterkategorie ---
-const unterkategorieFilter = ref<string[]>([]);
+const unterkategorieFilter = storeFilter('Unterkategorie');
 const unterkategorien = computed(() => {
   if (!dataStore.data) return [];
   const uniqueUnterkategorie = new Set(dataStore.get_category_filtered_data()
@@ -59,7 +65,7 @@ const unterkategorien = computed(() => {
 });
 
 // --- Nutzungsart ---
-const nutzungFilter = ref<string[]>([]);
+const nutzungFilter = storeFilter('Nutzung');
 const nutzungen = computed(() => {
   if (!dataStore.data) return [];
   const uniqueNutzung = new Set(dataStore.data
@@ -76,7 +82,14 @@ const nutzungen = computed(() => {
 });
 
 // --- Wochentag (includes "Heute" as first option) ---
-const wochentagFilter = ref<string[]>([]);
+const wochentagStoreFilter = storeFilter('Wochentag');
+const wochentagFilter = computed<string[]>({
+  get: () => [
+    ...(heuteFilterActive.value ? [HEUTE_FILTER_VALUE] : []),
+    ...wochentagStoreFilter.value,
+  ],
+  set: (newFilter: string[]) => onWochentagFilterChange(newFilter),
+});
 const wochentage = computed(() => {
   const sortedWochentage = dataStore.getSortedWochentageOptionen();
   return [{ value: HEUTE_FILTER_VALUE, title: 'Heute' }, ...sortedWochentage];
@@ -87,16 +100,14 @@ const onWochentagFilterChange = (newFilter: string[]) => {
   const wasHeuteActive = heuteFilterActive.value;
 
   if (hasHeute !== wasHeuteActive) {
-    heuteFilterActive.value = hasHeute;
     dataStore.setHeuteFilter(hasHeute);
   }
 
-  const regularFilter = newFilter.filter(v => v !== HEUTE_FILTER_VALUE);
-  dataStore.add_filter('Wochentag', regularFilter);
+  wochentagStoreFilter.value = newFilter.filter(v => v !== HEUTE_FILTER_VALUE);
 };
 
 // --- Stadtteil ---
-const stadtteilFilter = ref<string[]>([]);
+const stadtteilFilter = storeFilter('Stadtteil');
 const stadtteile = computed(() => stadtteilOptions(dataStore.data ?? []));
 
 // --- Sort categories (tri-state cycling) ---
@@ -148,11 +159,6 @@ const hasActiveControls = computed(() => {
 const resetFilters = () => {
   dataStore.clear_all_filters();
   dataStore.clearSortLevels();
-  unterkategorieFilter.value = [];
-  nutzungFilter.value = [];
-  wochentagFilter.value = [];
-  stadtteilFilter.value = [];
-  heuteFilterActive.value = false;
   dataStore.setHeuteFilter(false);
   dataStore.setSearchTerm('');
 };
@@ -208,8 +214,7 @@ const resetFilters = () => {
         <v-select label="Unterkategorie"
           open-text="Unterkategorie-Filter öffnen" close-text="Unterkategorie-Filter schließen"
           variant="outlined" multiple density="compact" hide-details bg-color="var(--color-white)"
-          :items="unterkategorien" v-model="unterkategorieFilter"
-          @update:modelValue="dataStore.add_filter('Unterkategorie', unterkategorieFilter)">
+          :items="unterkategorien" v-model="unterkategorieFilter">
           <template v-slot:selection="{ item, index }">
             <v-chip v-if="index < 1">
               <span>{{ item.title }}</span>
@@ -225,8 +230,7 @@ const resetFilters = () => {
         <v-select label="Nutzung"
           open-text="Nutzungs-Filter öffnen" close-text="Nutzungs-Filter schließen"
           variant="outlined" multiple density="compact" hide-details bg-color="var(--color-white)"
-          :items="nutzungen" v-model="nutzungFilter"
-          @update:modelValue="dataStore.add_filter('Nutzung', nutzungFilter)">
+          :items="nutzungen" v-model="nutzungFilter">
           <template v-slot:selection="{ item, index }">
             <v-chip v-if="index < 1"><span>{{ item.title }}</span></v-chip>
             <span v-if="index === 1" class="filter-select__more text-caption align-self-center" style="white-space: nowrap;">
@@ -240,8 +244,7 @@ const resetFilters = () => {
         <v-select label="Wochentag"
           open-text="Wochentags-Filter öffnen" close-text="Wochentags-Filter schließen"
           variant="outlined" multiple density="compact" hide-details bg-color="var(--color-white)"
-          :items="wochentage" v-model="wochentagFilter"
-          @update:modelValue="onWochentagFilterChange">
+          :items="wochentage" v-model="wochentagFilter">
           <template v-slot:selection="{ item, index }">
             <v-chip v-if="index < 1"><span>{{ item.title }}</span></v-chip>
             <span v-if="index === 1" class="filter-select__more text-caption align-self-center" style="white-space: nowrap;">
@@ -255,8 +258,7 @@ const resetFilters = () => {
         <v-select label="Stadtteil"
           open-text="Stadtteil-Filter öffnen" close-text="Stadtteil-Filter schließen"
           variant="outlined" multiple density="compact" hide-details bg-color="var(--color-white)"
-          :items="stadtteile" v-model="stadtteilFilter"
-          @update:modelValue="dataStore.add_filter('Stadtteil', stadtteilFilter)">
+          :items="stadtteile" v-model="stadtteilFilter">
           <template v-slot:selection="{ item, index }">
             <v-chip v-if="index < 1"><span>{{ item.title }}</span></v-chip>
             <span v-if="index === 1" class="filter-select__more text-caption align-self-center" style="white-space: nowrap;">
