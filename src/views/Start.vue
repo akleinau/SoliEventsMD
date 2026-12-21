@@ -1,12 +1,21 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import About_dialog from "../components/about_dialog.vue"
+import Data_loader from "../components/data_loader.vue";
 import { siteConfig, siteName } from '../constants/siteConfig.ts';
+import { useDataStore } from "../stores/dataStore.ts";
+
+const dataStore = useDataStore();
+const offerCount = computed(() => dataStore.group_rows(dataStore.data).length);
 
 const buttonLabel = `Was genau ist '${siteName}' ?`
 
 </script>
 
 <template>
+    <!-- Datensatz für die Anzahl der Angebote laden -->
+    <Data_loader />
+
     <div class="start-container">
         <div class="start-text">
             <h1>
@@ -16,7 +25,7 @@ const buttonLabel = `Was genau ist '${siteName}' ?`
             </h1>
             <br>
             <h3>
-                Hier findest du Angebote und Hilfsmittel in {{ siteConfig.city }}.<br>
+                Hier findest du {{ offerCount > 0 ? `${offerCount} ` : '' }}Angebote und Hilfsmittel in {{ siteConfig.city }}.<br>
                 Von Essens-Ausgaben und Umsonst-Läden <br>bis zu Bücher-Tausch-Orten und Werkstätten ist alles dabei.
             </h3>
             <br>
